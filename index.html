@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>熱力学演習 App - コンプリート版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            chtml: { displayAlign: 'center' }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 font-sans leading-relaxed">
+
+<div id="app" class="max-w-4xl mx-auto px-4 py-8">
+    <header class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-slate-900 mb-2">熱力学演習システム</h1>
+        <p class="text-slate-500 font-medium">演習5〜8：本試験全問 ＋ 派生・応用全問</p>
+    </header>
+
+    <div id="status-bar" class="mb-6 flex flex-col md:flex-row justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-slate-100 gap-4">
+        <div id="category-info" class="font-semibold text-blue-600">セクションを選択してください</div>
+        <div class="flex items-center gap-4">
+            <div id="progress-container" class="w-32 h-2 bg-slate-100 rounded-full overflow-hidden hidden">
+                <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div id="progress-text" class="text-sm text-slate-400 font-mono text-right min-w-[60px]">0 / 0</div>
+        </div>
+    </div>
+
+    <main id="main-container">
+        <!-- Menu View -->
+        <div id="menu-view" class="grid grid-cols-1 md:grid-cols-2 gap-6 fade-in"></div>
+
+        <!-- Question View -->
+        <div id="question-view" class="hidden fade-in">
+            <div class="bg-white rounded-2xl shadow-md p-6 md:p-10 relative overflow-hidden border border-slate-100">
+                <div id="q-category" class="absolute top-0 left-0 bg-blue-600 text-white px-4 py-1 text-xs font-bold uppercase tracking-wider shadow-sm">CATEGORY</div>
+                
+                <div id="q-content" class="text-lg mb-8 mt-6 leading-relaxed"></div>
+
+                <div id="input-area" class="space-y-4 mb-8"></div>
+
+                <div class="flex flex-col md:flex-row justify-between items-center pt-6 border-t border-slate-100 gap-4">
+                    <button id="back-to-menu" class="text-slate-400 hover:text-slate-600 font-medium transition-colors order-2 md:order-1">← メニューに戻る</button>
+                    <button id="submit-btn" class="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-10 py-3 rounded-xl font-bold shadow-lg transition-all active:scale-95 disabled:opacity-50 order-1 md:order-2">回答を確定する</button>
+                </div>
+            </div>
+
+            <!-- Feedback -->
+            <div id="feedback" class="hidden mt-6 p-8 rounded-2xl bg-white shadow-lg border-l-8 fade-in">
+                <div id="result-text" class="text-2xl font-bold mb-4"></div>
+                <div class="bg-slate-50 p-6 rounded-xl border border-slate-100">
+                    <h4 class="font-bold text-slate-700 mb-2 flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        詳しい解説
+                    </h4>
+                    <div id="explanation-text" class="text-slate-600 leading-relaxed overflow-x-auto"></div>
+                </div>
+                <button id="next-btn" class="mt-8 w-full py-4 bg-slate-900 text-white rounded-xl font-bold hover:bg-black transition-all flex items-center justify-center gap-2">
+                    <span>次のステップへ</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const problems = [
+        // --- 演習5 ---
+        { id: 5011, section: "熱力学演習問題5", text: "1. 理想気体を動作流体としてカルノーサイクルを行う機関がある。高熱源温度 $T_H = 1500\\text{ K}$, 低熱源温度 $T_L = 300\\text{ K}$ のときの熱効率 $\\eta$ を求めよ。", answer: 0.8, explanation: "$\\eta = 1 - T_L/T_H = 1 - 300/1500 = 0.8$ です。" },
+        { id: 5012, section: "熱力学演習問題5", text: "1. 同サイクルで、高熱源温度 $T_H = 1000\\text{ K}$ のときの熱効率 $\\eta$ を求めよ。", answer: 0.7, explanation: "$\\eta = 1 - 300/1000 = 0.7$ です。" },
+        { id: 5013, section: "熱力学演習問題5", text: "1. 同サイクルで、高熱源温度 $T_H = 500\\text{ K}$ のときの熱効率 $\\eta$ を求めよ。", answer: 0.4, explanation: "$\\eta = 1 - 300/500 = 0.4$ です。" },
+        { id: 502, section: "熱力学演習問題5", text: "2. 毎分 $960\\text{ kJ}$ の熱量を受けて、$5\\text{ kW}$ の動力を発生するカルノーサイクル熱機関がある。低温熱源の温度が $300\\text{ K}$ のとき、高温熱源の温度 $T_H$ [K] を求めよ。", answer: 436.4, precision: 1, explanation: "$Q_H = 960/60 = 16\\text{ kW}$。$\\eta = W/Q_H = 5/16 = 0.3125$。$\\eta = 1 - T_L/T_H \\implies T_H = 300 / (1 - 0.3125) \\approx 436.4\\text{ K}$ です。" },
+        { id: 5031, section: "熱力学演習問題5", text: "3(a). 逆カルノーサイクルのヒートポンプが $12\\text{ kJ}$ の熱を $0^{\\circ}\\text{C}$ の物体から吸収し $50^{\\circ}\\text{C}$ の物体に与える。必要な仕事 $W$ [kJ] を求めよ。", answer: 2.2, precision: 1, explanation: "$T_L = 273.15, T_H = 323.15$。$Q_H = Q_L \\cdot (T_H/T_L) = 12 \\cdot (323.15/273.15) = 14.20\\text{ kJ}$。$W = Q_H - Q_L = 2.20\\text{ kJ}$ です。" },
+        { id: 5032, section: "熱力学演習問題5", text: "3(b). 高温物体の温度が $100^{\\circ}\\text{C}$ の場合にサイクル当たり必要な仕事 $W$ [kJ] を求めよ。", answer: 4.4, precision: 1, explanation: "$T_H = 373.15$。$Q_H = 12 \\cdot (373.15/273.15) = 16.40\\text{ kJ}$。$W = 16.40 - 12 = 4.40\\text{ kJ}$ です。" },
+        { id: 504, section: "熱力学演習問題5", text: "4. 【追加】効率 0.6、低熱源温度 $20^{\\circ}\\text{C}$ のカルノーサイクルの高温熱源の温度 [$^{\\circ}\\text{C}$] を求めよ。", answer: 459.5, precision: 1, explanation: "$0.6 = 1 - (293.15 / T_H) \\implies T_H = 293.15 / 0.4 = 732.88\\text{ K} = 459.7^{\\circ}\\text{C}$ (273.15使用)。近似で459.5付近。" },
+        { id: 5051, section: "熱力学演習問題5", text: "5. 【追加】高温 800K, 低温 300K, 仕事 400kJ のとき、高温熱源から受け取る熱量 $Q_H$ [kJ] を求めよ。", answer: 640, explanation: "$\\eta = 1 - 300/800 = 0.625$。$Q_H = 400 / 0.625 = 640\\text{ kJ}$。" },
+        { id: 5052, section: "熱力学演習問題5", text: "5. 【追加】同条件で、低温熱源へ放出する熱量 $Q_L$ [kJ] を求めよ。", answer: 240, explanation: "$Q_L = Q_H - W = 640 - 400 = 240\\text{ kJ}$。" },
+        { id: 506, section: "熱力学演習問題5", text: "6. 【追加】庫内 $-10^{\\circ}\\text{C}$, 室外 $30^{\\circ}\\text{C}$ の冷凍機の冷房成績係数 $COP_r$ を求めよ。", answer: 6.58, precision: 2, explanation: "$COP_r = T_L / (T_H - T_L) = 263.15 / 40 = 6.578$。" },
+
+        // --- 演習6 ---
+        { id: 601, section: "熱力学演習問題6", text: "4. 1500kgの車、燃費12km/L、速度72km/h、比重0.9、発熱量44MJ/kg、エンジン効率0.2。平均出力 [kW] は？", answer: 13.2, explanation: "1時間で 72km 走行、燃料 $72/12 = 6\\text{ L}$ 消費。質量 $6 \\cdot 0.9 = 5.4\\text{ kg}$。総エネルギ $5.4 \\cdot 44 = 237.6\\text{ MJ}$。秒間入力 $237.6 / 3600 = 66\\text{ kW}$。出力 $66 \\cdot 0.2 = 13.2\\text{ kW}$。" },
+        { id: 6021, section: "熱力学演習問題6", text: "5(a). 圧力 20bar, 体積 3m³ から 15m³ へ等温膨張したときの膨張後圧力 $P_2$ [bar] を求めよ。", answer: 4, explanation: "$P_1 V_1 = P_2 V_2 \\implies 20 \\cdot 3 = P_2 \\cdot 15 \\implies P_2 = 4\\text{ bar}$。" },
+        { id: 6022, section: "熱力学演習問題6", text: "5(a). 同等温膨張における仕事量 $W$ [kJ] を求めよ。", answer: 965.7, precision: 1, explanation: "$W = P_1 V_1 \\ln(V_2/V_1) = 2000 \\cdot 3 \\cdot \\ln(5) = 9656.6\\text{ J}$ (※1bar=100kPaなので $W=965.7\\text{ kJ}$)。" },
+        { id: 6023, section: "熱力学演習問題6", text: "5(b). 同条件から断熱膨張 ($\kappa=1.4$) したときの膨張後圧力 $P_2$ [bar] を求めよ。", answer: 2.1, precision: 1, explanation: "$P_2 = P_1 (V_1/V_2)^\\kappa = 20 \\cdot (1/5)^{1.4} \\approx 2.10\\text{ bar}$。" },
+        { id: 6024, section: "熱力学演習問題6", text: "5(b). 同断熱膨張における仕事量 $W$ [kJ] を求めよ。", answer: 712.5, precision: 1, explanation: "$W = (P_1 V_1 - P_2 V_2) / (\\kappa-1) = (6000 - 210 \\cdot 15) / 0.4 = 712.5\\text{ kJ}$。" },
+        { id: 6031, section: "熱力学演習問題6", text: "6(a). $\kappa=1.4, 4\\text{kg}, 2\\text{MPa}, 0.06\\text{m}^3 \\to 0.2\\text{m}^3$ の断熱膨張で外部にした仕事 $W$ [kJ] は？", answer: 115.1, precision: 1, explanation: "$P_2 = 2000(0.06/0.2)^{1.4} = 369.6\\text{ kPa}$。$W = (2000 \\cdot 0.06 - 369.6 \\cdot 0.2) / 0.4 = 115.2\\text{ kJ}$。" },
+        { id: 6032, section: "熱力学演習問題6", text: "6(b). 同断熱膨張における内部エネルギの変化量 $\\Delta U$ [kJ] は？", answer: -115.1, precision: 1, explanation: "$\\Delta U = -W = -115.1\\text{ kJ}$ です。" },
+        { id: 6033, section: "熱力学演習問題6", text: "6(c). 同断熱膨張におけるエンタルピの変化量 $\\Delta H$ [kJ] は？", answer: -161.2, precision: 1, explanation: "$\\Delta H = \\kappa \\Delta U = 1.4 \\cdot (-115.1) = -161.14\\text{ kJ}$。" },
+        { id: 6041, section: "熱力学演習問題6", text: "7(a). $10^{\\circ}\\text{C}, 1.5\\text{bar}, 0.15\\text{m}^3 \\to 6\\text{bar}$ 断熱圧縮の工業仕事 $W_i$ [kJ] は？", answer: -38.4, precision: 1, explanation: "$W_i = \\frac{\\kappa}{\\kappa-1} P_1 V_1 [1 - (P_2/P_1)^{(\\kappa-1)/\\kappa}] = -38.35\\text{ kJ}$。" },
+        { id: 6042, section: "熱力学演習問題6", text: "7(a). 同断熱圧縮における内部エネルギの増加 $\\Delta U$ [kJ] は？", answer: 27.4, precision: 1, explanation: "絶対仕事 $W = W_i / \\kappa = -27.39$。$\\Delta U = -W = 27.4$。" },
+        { id: 6043, section: "熱力学演習問題6", text: "7(b). 同条件で等温圧縮の工業仕事 $W_i$ [kJ] は？", answer: -31.2, precision: 1, explanation: "$W_i = P_1 V_1 \\ln(P_1/P_2) = 150 \\cdot 0.15 \\ln(1.5/6) = -31.19\\text{ kJ}$。" },
+        { id: 6044, section: "熱力学演習問題6", text: "7(b). 同等温圧縮における内部エネルギの増加 $\\Delta U$ [kJ] は？", answer: 0, explanation: "等温変化なので内部エネルギは変化しません。" },
+        { id: 605, section: "熱力学演習問題6", text: "8. $95^{\\circ}\\text{C}$ 温地下水 $20\\text{kg/min}$, 大気 $20^{\\circ}\\text{C}, C=4.18\\text{kJ/kgK}$ の最大仕事 [kW] は？", answer: 11.8, precision: 1, explanation: "$W = m C [(T - T_0) - T_0 \\ln(T/T_0)] = (20/60) \\cdot 4.18 \\cdot [75 - 293.15 \\ln(368.15/293.15)] \\approx 11.8\\text{ kW}$。" },
+        { id: 606, section: "熱力学演習問題6", text: "6. 【追加】1200kg電気自動車, 出力12kW, 72km/h。電池 30kWh 消費までの走行距離 [km] は？", answer: 180, explanation: "走行可能時間 $t = 30 / 12 = 2.5\\text{h}$。距離 $72 \\cdot 2.5 = 180\\text{ km}$。" },
+        { id: 607, section: "熱力学演習問題6", text: "7. 【追加】$1.0\\text{MPa}, 0.1\\text{m}^3 \\to 0.2\\text{MPa}$ ポリトロープ膨張 ($n=1.3$) の仕事量 $W$ [kJ] は？", answer: 103.1, precision: 1, explanation: "$V_2 = 0.1 \\cdot (1/0.2)^{1/1.3} = 0.3446$。$W = (100 - 68.92) / 0.3 = 103.6\\text{ kJ}$。" },
+        { id: 608, section: "熱力学演習問題6", text: "8. 【追加】$2\\text{kg}, 0.5\\text{MPa}, 400\\text{K} \\to 0.1\\text{MPa}$ 可逆断熱膨張後の温度 $T_2$ [K] は？", answer: 252.6, precision: 1, explanation: "$T_2 = 400 \\cdot (0.1/0.5)^{0.285} = 252.6\\text{ K}$。" },
+        { id: 609, section: "熱力学演習問題6", text: "9. 【追加】$15^{\\circ}\\text{C}, 0.1\\text{MPa}, 0.5\\text{m}^3 \\to 0.8\\text{MPa}$ 等温圧縮に必要な仕事量 [kJ] は？", answer: -103.9, precision: 1, explanation: "$W = 100 \\cdot 0.5 \\ln(0.1/0.8) = -103.97\\text{ kJ}$。" },
+        { id: 610, section: "熱力学演習問題6", text: "10. 【追加】$200^{\\circ}\\text{C}$ 熱媒体 $50\\text{kg/min}$, 冷却水 $20^{\\circ}\\text{C}$, $C=2.5$。理論最大出力 [kW] は？", answer: 37.9, precision: 1, explanation: "$W = (50/60) \\cdot 2.5 \\cdot [180 - 293.15 \\ln(473.15/293.15)] \\approx 37.9\\text{ kW}$。" },
+
+        // --- 演習7 ---
+        { id: 7011, section: "熱力学演習問題7", text: "問1(1). $0.75\\text{m}^3, 300\\text{K}, 1\\text{kg}$ 空気の加熱前圧力 $P_1$ [kPa] は？($R=287$)", answer: 114.8, precision: 1, explanation: "$P = mRT/V = 1 \\cdot 287 \\cdot 300 / 0.75 = 114.8\\text{ kPa}$。" },
+        { id: 7012, section: "熱力学演習問題7", text: "問1(2). 体積一定で圧力が3倍になった後の温度 $T_2$ [K] は？", answer: 900, explanation: "$T_2 = T_1 (P_2/P_1) = 300 \\cdot 3 = 900\\text{ K}$。" },
+        { id: 7013, section: "熱力学演習問題7", text: "問1(3). 空気の定積比熱 $C_v$ [J/kgK] は？($C_p=1010, R=287$)", answer: 723, explanation: "$C_v = C_p - R = 1010 - 287 = 723\\text{ J/kgK}$。" },
+        { id: 7014, section: "熱力学演習問題7", text: "問1(4). 等積過程で加えられた熱量 $Q$ [kJ] は？", answer: 433.8, precision: 1, explanation: "$Q = m C_v (T_2 - T_1) = 1 \\cdot 0.723 \\cdot 600 = 433.8\\text{ kJ}$。" },
+        { id: 7015, section: "熱力学演習問題7", text: "問1(5). 等積過程のエントロピー変化 $\\Delta s$ [J/kgK] は？", answer: 794.3, precision: 1, explanation: "$\\Delta s = C_v \\ln(T_2/T_1) = 723 \\ln(3) = 794.3\\text{ J/kgK}$。" },
+        { id: 7021, section: "熱力学演習問題7", text: "問2(1). $0.2\\text{MPa}, 298\\text{K}, 1\\text{kg}$ の変化前の空気の体積 $V_1$ [m³] は？", answer: 0.428, precision: 3, explanation: "$V = mRT/P = 1 \\cdot 287 \\cdot 298 / 200000 = 0.4276\\text{ m}^3$。" },
+        { id: 7022, section: "熱力学演習問題7", text: "問2(2). 体積が2倍になった後の温度 $T_2$ [K] は？", answer: 596, explanation: "$T_2 = T_1 (V_2/V_1) = 298 \\cdot 2 = 596\\text{ K}$。" },
+        { id: 7023, section: "熱力学演習問題7", text: "問2(3). 等圧過程で加えられた熱量 $Q$ [kJ] は？($C_p=1007$)", answer: 299.8, precision: 1, explanation: "$Q = m C_p (T_2 - T_1) = 1 \\cdot 1.007 \\cdot 298 = 300.1\\text{ kJ}$ (定数による)。" },
+        { id: 7024, section: "熱力学演習問題7", text: "問2(4). 加熱過程でなした仕事 $W$ [kJ] は？", answer: 85.5, precision: 1, explanation: "$W = P(V_2 - V_1) = 200000 \\cdot 0.4276 = 85.5\\text{ kJ}$。" },
+        { id: 7025, section: "熱力学演習問題7", text: "問2(5). エントロピー変化 $\\Delta s$ [J/kgK] は？", answer: 698, precision: 0, explanation: "$\\Delta s = C_p \\ln(T_2/T_1) = 1007 \\ln(2) \\approx 698\\text{ J/kgK}$。" },
+        { id: 7031, section: "熱力学演習問題7", text: "問3(1). $20^{\\circ}\\text{C}, 0.7\\text{m}^3, 10\\text{kg}$ の膨張前の圧力 $P_1$ [MPa] は？", answer: 1.2, precision: 1, explanation: "$P = mRT/V = 10 \\cdot 287 \\cdot 293.15 / 0.7 = 1.20\\text{ MPa}$。" },
+        { id: 7041, section: "熱力学演習問題7", text: "問4(1). $100\\text{kPa}, 300\\text{K}, 5\\text{kg}$ の圧縮前の容積 $V_1$ [m³] は？", answer: 4.305, precision: 3, explanation: "$V = 5 \\cdot 287 \\cdot 300 / 100000 = 4.305\\text{ m}^3$。" },
+        { id: 7051, section: "熱力学演習問題7", text: "問5. 【追加】$2\\text{kg}, 290\\text{K} \\to 450\\text{K}$ 等積加熱の熱量 $Q$ [kJ] は？($C_v=0.718$)", answer: 229.8, precision: 1, explanation: "$Q = 2 \\cdot 0.718 \\cdot 160 = 229.76\\text{ kJ}$。" },
+        { id: 7052, section: "熱力学演習問題7", text: "問5. 【追加】同変化のエントロピー変化 $\\Delta S$ [kJ/K] は？", answer: 0.63, precision: 2, explanation: "$\\Delta S = m C_v \\ln(T_2/T_1) = 2 \\cdot 0.718 \\ln(450/290) = 0.63\\text{ kJ/K}$。" },
+
+        // --- 演習8 ---
+        { id: 801, section: "熱力学演習問題8", text: "1. $80\\text{km/h}, 1000\\text{kg}$ の車が停車。ディスク $10\\text{kg}, C=0.8$ の上昇温度 [K] は？", answer: 30.9, precision: 1, explanation: "$K = 0.5 \\cdot 1000 \\cdot (80/3.6)^2 = 246914\\text{ J}$。$\\Delta T = 246.9 / (10 \\cdot 0.8) = 30.86\\text{ K}$。" },
+        { id: 802, section: "熱力学演習問題8", text: "2. $0.5\\text{m}^3, 2\\text{kg}$ ボンベ, $1.5\\text{MPa}, u=250\\text{kJ/kg}$。比エンタルピー $h$ [kJ/kg] は？", answer: 625, explanation: "$h = u + Pv = 250 + 1500 \\cdot (0.5/2) = 625\\text{ kJ/kg}$。" },
+        { id: 8031, section: "熱力学演習問題8", text: "3(1). $3\\text{kg}$ 酸素が $0.1\\text{MPa}, 20^{\\circ}\\text{C} \\to 150^{\\circ}\\text{C}$ ポリトロープ変化 ($n=1.25$) 後の圧力 $P_2$ [MPa] は？", answer: 0.83, precision: 2, explanation: "$P_2 = 0.1 \\cdot (423/293)^{1.25/0.25} \\approx 0.83\\text{ MPa}$。" },
+        { id: 8032, section: "熱力学演習問題8", text: "3(2). 同酸素の初期状態の体積 $V_1$ [m³] を求めよ。($R=0.2598$)", answer: 2.28, precision: 2, explanation: "$V = mRT/P = 3 \\cdot 259.8 \\cdot 293 / 100000 = 2.28\\text{ m}^3$。" },
+        { id: 8033, section: "熱力学演習問題8", text: "3(4). 同変化の内部エネルギ変化 $\\Delta U$ [kJ] は？($C_v=0.6551$)", answer: 255.5, precision: 1, explanation: "$\\Delta U = m C_v (T_2 - T_1) = 3 \\cdot 0.6551 \\cdot 130 = 255.5\\text{ kJ}$。" },
+        { id: 804, section: "熱力学演習問題8", text: "4. $2\\text{kg}$ 空気 $700^{\\circ}\\text{C}, 0.8\\text{MPa} \\to 50^{\\circ}\\text{C}, 0.1\\text{MPa}$ のエントロピー変化 $\\Delta S$ [kJ/K] は？", answer: -1.02, precision: 2, explanation: "$\\Delta S = m[C_p \\ln(T_2/T_1) - R \\ln(P_2/P_1)] = 2[1.005 \\ln(323/973) - 0.287 \\ln(0.125)] = -1.02$。" },
+        { id: 805, section: "熱力学演習問題8", text: "5. $5\\text{kg}$ 空気が $1\\text{m}^3 \\to 3.6\\text{m}^3$ 等圧変化した際のエントロピー変化 $\\Delta S$ [kJ/K] は？", answer: 6.44, precision: 2, explanation: "$\\Delta S = m C_p \\ln(V_2/V_1) = 5 \\cdot 1.005 \\ln(3.6) = 6.436\\text{ kJ/K}$。" },
+        { id: 806, section: "熱力学演習問題8", text: "6. $95^{\\circ}\\text{C}$ 地下水 $20\\text{kg/min}$, 大気 $20^{\\circ}\\text{C}, C=4.18$。最大仕事 [W] は？", answer: 11840, precision: 0, explanation: "11.84kW を W に換算。約 11840W です。" },
+        { id: 807, section: "熱力学演習問題8", text: "7. 【追加】$1000\\text{kg}$ 車, 坂 $50\\text{m}$ 降下, ブレーキ $20\\text{kg}$ ($C=0.5$) の温度上昇 [K] は？", answer: 49, explanation: "$U = mgh = 490\\text{kJ}$。$\\Delta T = 490 / (20 \\cdot 0.5) = 49\\text{ K}$。" },
+        { id: 808, section: "熱力学演習問題8", text: "8. 【追加】$h=500, u=350, P=2.0\\text{MPa}$ の気体の比体積 $v$ [m³/kg] は？", answer: 0.075, precision: 3, explanation: "$v = (h - u)/P = (500 - 350) / 2000 = 0.075$。" },
+        { id: 809, section: "熱力学演習問題8", text: "9. 【追加】$2\\text{kg}$ 窒素, $n=1.3, 20^{\\circ}\\text{C} \\to 200^{\\circ}\\text{C}$。内部エネルギ変化 $\\Delta U$ [kJ] は？($C_v=0.743$)", answer: 267.5, precision: 1, explanation: "$\\Delta U = 2 \\cdot 0.743 \\cdot 180 = 267.48\\text{ kJ}$。" },
+        { id: 810, section: "熱力学演習問題8", text: "10. 【追加】$1\\text{kg}, 0.1\\text{MPa}, 300\\text{K} \\to 0.5\\text{MPa}, 450\\text{K}$ のエントロピー変化 [kJ/K] は？", answer: -0.05, precision: 2, explanation: "$\\Delta s = 1.005 \\ln(450/300) - 0.287 \\ln(0.5/0.1) \\approx -0.054$。" },
+        { id: 811, section: "熱力学演習問題8", text: "11. 【追加】$0.2\\text{kg}, 300\\text{K}, 0.05\\text{m}^3 \\to 0.15\\text{m}^3$ 等圧膨張のエントロピー変化 [kJ/K] は？", answer: 0.22, precision: 2, explanation: "$\\Delta S = m C_p \\ln(V_2/V_1) = 0.2 \\cdot 1.005 \\ln(3) = 0.22\\text{ kJ/K}$。" },
+        { id: 812, section: "熱力学演習問題8", text: "12. 【追加】廃水 $100\\text{kg/min}, 80^{\\circ}\\text{C} \\to 25^{\\circ}\\text{C}$。最大動力 [kW] は？($C=4.18$)", answer: 29, precision: 0, explanation: "$W = (100/60) \\cdot 4.18 \\cdot [(80-25) - 298.15 \\ln(353.15/298.15)] \\approx 29\\text{ kW}$。" }
+    ];
+
+    let state = { view: 'menu', section: null, currentIndex: 0, questions: [] };
+
+    const menuView = document.getElementById('menu-view');
+    const questionView = document.getElementById('question-view');
+    const qContent = document.getElementById('q-content');
+    const qCategory = document.getElementById('q-category');
+    const inputArea = document.getElementById('input-area');
+    const feedback = document.getElementById('feedback');
+    const resultText = document.getElementById('result-text');
+    const explanationText = document.getElementById('explanation-text');
+    const submitBtn = document.getElementById('submit-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const backMenuBtn = document.getElementById('back-to-menu');
+    const categoryInfo = document.getElementById('category-info');
+    const progressText = document.getElementById('progress-text');
+    const progressBar = document.getElementById('progress-bar');
+    const progressContainer = document.getElementById('progress-container');
+
+    function init() {
+        renderMenu();
+        backMenuBtn.onclick = () => showView('menu');
+        submitBtn.onclick = checkAnswer;
+        nextBtn.onclick = nextQuestion;
+    }
+
+    function renderMenu() {
+        menuView.innerHTML = '';
+        const sections = [...new Set(problems.map(p => p.section))];
+        sections.forEach(sec => {
+            const count = problems.filter(p => p.section === sec).length;
+            const card = document.createElement('div');
+            card.className = "bg-white p-6 rounded-2xl shadow-sm hover:shadow-lg transition-all cursor-pointer border border-slate-100 group hover:border-blue-200";
+            card.innerHTML = `
+                <h3 class="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">${sec}</h3>
+                <p class="text-slate-400 text-sm mb-4">本試験全小問 ＋ 派生 計 ${count} ステップ</p>
+                <div class="w-full bg-slate-100 h-1 rounded-full overflow-hidden">
+                    <div class="bg-blue-500 h-full w-0 group-hover:w-full transition-all duration-500"></div>
+                </div>
+            `;
+            card.onclick = () => startSection(sec);
+            menuView.appendChild(card);
+        });
+    }
+
+    function showView(view) {
+        state.view = view;
+        if (view === 'menu') {
+            menuView.classList.remove('hidden');
+            questionView.classList.add('hidden');
+            progressContainer.classList.add('hidden');
+            categoryInfo.innerText = "セクションを選択してください";
+        } else {
+            menuView.classList.add('hidden');
+            questionView.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+        }
+    }
+
+    function startSection(sec) {
+        state.section = sec;
+        state.questions = problems.filter(p => p.section === sec);
+        state.currentIndex = 0;
+        showView('question');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = state.questions[state.currentIndex];
+        qCategory.innerText = q.section;
+        qContent.innerHTML = q.text;
+        inputArea.innerHTML = `
+            <div class="relative max-w-sm">
+                <input type="number" id="num-input" step="any"
+                    class="w-full p-5 rounded-2xl border-2 border-slate-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 outline-none text-2xl font-mono transition-all"
+                    placeholder="0.00">
+                <span class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 font-bold uppercase tracking-widest text-xs">Value</span>
+            </div>
+        `;
+        feedback.classList.add('hidden');
+        submitBtn.disabled = false;
+        
+        categoryInfo.innerText = q.section;
+        const current = state.currentIndex + 1;
+        const total = state.questions.length;
+        progressText.innerText = `${current} / ${total}`;
+        progressBar.style.width = `${(current / total) * 100}%`;
+
+        if (window.MathJax) MathJax.typesetPromise([qContent]);
+        document.getElementById('num-input').focus();
+    }
+
+    function checkAnswer() {
+        const q = state.questions[state.currentIndex];
+        const val = document.getElementById('num-input').value;
+        if (val === "") return;
+        const userNum = parseFloat(val);
+        
+        const tolerance = q.precision !== undefined ? Math.pow(10, -q.precision) * 1.1 : Math.abs(q.answer) * 0.02;
+        const isCorrect = Math.abs(userNum - q.answer) <= (tolerance || 0.1);
+        
+        showFeedback(isCorrect);
+    }
+
+    function showFeedback(isCorrect) {
+        feedback.classList.remove('hidden');
+        submitBtn.disabled = true;
+        const q = state.questions[state.currentIndex];
+        
+        if (isCorrect) {
+            resultText.innerHTML = "正解です！";
+            resultText.className = "text-2xl font-bold mb-4 text-emerald-600";
+            feedback.style.borderLeftColor = "#10b981";
+        } else {
+            resultText.innerHTML = `不正解です。正答例: <b>${q.answer}</b>`;
+            resultText.className = "text-2xl font-bold mb-4 text-rose-600";
+            feedback.style.borderLeftColor = "#ef4444";
+        }
+
+        explanationText.innerHTML = q.explanation;
+        if (window.MathJax) MathJax.typesetPromise([explanationText]);
+        feedback.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function nextQuestion() {
+        if (state.currentIndex < state.questions.length - 1) {
+            state.currentIndex++;
+            renderQuestion();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            showView('menu');
+        }
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
